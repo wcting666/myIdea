@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="灵感记录" />
+  <meta name="theme-color" content="#f5f0eb" />
+  <title>灵感记录</title>
+  <!-- html2canvas & jsPDF for image/PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+      background: #f5f0eb;
+      min-height: 100vh;
+      color: #2c2c2c;
+    }
+
+    /* ── Header ── */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(245, 240, 235, 0.92);
+      backdrop-filter: blur(8px);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #e0d8cf;
+    }
+
+    header h1 {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      color: #1a1a1a;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 8px 18px;
+      border-radius: 20px;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: #2c2c2c;
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #444;
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: #2c2c2c;
+      border: 1.5px solid #b0a89e;
+    }
+
+    .btn-outline:hover {
+      border-color: #2c2c2c;
+      transform: translateY(-1px);
+    }
+
+    /* ── Input area ── */
+    .input-section {
+      max-width: 720px;
+      margin: 40px auto 0;
+      padding: 0 20px;
+    }
+
+    .input-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+
+    .tag-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tag-chip {
+      padding: 4px 12px;
+      border-radius: 12px;
+      border: 1.5px solid #d5cec6;
+      background: transparent;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: #666;
+    }
+
+    .tag-chip:hover,
+    .tag-chip.active {
+      border-color: #2c2c2c;
+      background: #2c2c2c;
+      color: #fff;
+    }
+
+    textarea {
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      font-size: 15px;
+      line-height: 1.7;
+      color: #2c2c2c;
+      font-family: inherit;
+      min-height: 80px;
+      background: transparent;
+    }
+
+    textarea::placeholder {
+      color: #c0b8b0;
+    }
+
+    .input-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #f0ebe4;
+    }
+
+    .char-count {
+      font-size: 12px;
+      color: #b0a89e;
+    }
+
+    .submit-btn {
+      padding: 8px 22px;
+      border-radius: 20px;
+      background: #2c2c2c;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .submit-btn:hover {
+      background: #444;
+      transform: translateY(-1px);
+    }
+
+    .submit-btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ── Filter bar ── */
+    .filter-bar {
+      max-width: 720px;
+      margin: 28px auto 0;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .filter-label {
+      font-size: 12px;
+      color: #999;
+      white-space: nowrap;
+    }
+
+    .filter-chip {
+      padding: 5px 14px;
+      border-radius: 14px;
+      border: 1.5px solid #d5cec6;
+      background: transparent;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: #666;
+    }
+
+    .filter-chip:hover,
+    .filter-chip.active {
+      border-color: #2c2c2c;
+      background: #2c2c2c;
+      color: #fff;
+    }
+
+    .search-input {
+      margin-left: auto;
+      padding: 5px 14px;
+      border-radius: 14px;
+      border: 1.5px solid #d5cec6;
+      font-size: 12px;
+      outline: none;
+      background: #fff;
+      color: #2c2c2c;
+      width: 160px;
+      transition: border-color 0.2s;
+    }
+
+    .search-input:focus {
+      border-color: #2c2c2c;
+    }
+
+    /* ── Cards list ── */
+    .ideas-list {
+      max-width: 720px;
+      margin: 24px auto 60px;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .idea-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+      transition: box-shadow 0.2s, transform 0.2s;
+      position: relative;
+    }
+
+    .idea-card:hover {
+      box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+      transform: translateY(-2px);
+    }
+
+    .idea-card .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .idea-content {
+      font-size: 15px;
+      line-height: 1.7;
+      color: #2c2c2c;
+      white-space: pre-wrap;
+      word-break: break-word;
+      flex: 1;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .idea-card:hover .card-actions {
+      opacity: 1;
+    }
+
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: #f5f0eb;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+      font-size: 14px;
+    }
+
+    .icon-btn:hover {
+      background: #e8e0d8;
+    }
+
+    .icon-btn.delete:hover {
+      background: #ffe5e5;
+    }
+
+    .card-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+    }
+
+    .card-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .card-tag {
+      padding: 2px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      background: #f0ebe4;
+      color: #888;
+    }
+
+    .card-time {
+      font-size: 11px;
+      color: #c0b8b0;
+    }
+
+    /* edit mode */
+    .edit-textarea {
+      width: 100%;
+      border: 1.5px solid #2c2c2c;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 15px;
+      line-height: 1.7;
+      font-family: inherit;
+      resize: none;
+      outline: none;
+      background: #fafaf8;
+    }
+
+    .edit-actions {
+      margin-top: 8px;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    /* ── Empty state ── */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #c0b8b0;
+    }
+
+    .empty-state .icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    .empty-state p {
+      font-size: 14px;
+    }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #2c2c2c;
+      color: #fff;
+      padding: 10px 22px;
+      border-radius: 20px;
+      font-size: 13px;
+      opacity: 0;
+      transition: all 0.3s;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ── Stats ── */
+    .stats {
+      max-width: 720px;
+      margin: 20px auto 0;
+      padding: 0 20px;
+      font-size: 12px;
+      color: #b0a89e;
+    }
+
+    /* ── Export dropdown ── */
+    .export-dropdown {
+      position: relative;
+    }
+
+    .export-dropdown .dropdown-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      background: #fff;
+      border: 1px solid #e0d8cf;
+      border-radius: 12px;
+      padding: 6px;
+      min-width: 140px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+      z-index: 200;
+    }
+
+    .export-dropdown.open .dropdown-menu {
+      display: block;
+    }
+
+    .dropdown-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 9px 12px;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #2c2c2c;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .dropdown-item:hover {
+      background: #f5f0eb;
+    }
+
+    .dropdown-item .item-icon {
+      font-size: 15px;
+      width: 20px;
+      text-align: center;
+    }
+
+    .dropdown-divider {
+      height: 1px;
+      background: #f0ebe4;
+      margin: 4px 0;
+    }
+
+    /* ── Mobile responsive ── */
+    @media (max-width: 480px) {
+      header {
+        padding: 12px 16px;
+      }
+
+      header h1 {
+        font-size: 16px;
+        letter-spacing: 1px;
+      }
+
+      .btn {
+        padding: 7px 13px;
+        font-size: 12px;
+      }
+
+      .input-section {
+        margin-top: 20px;
+        padding: 0 12px;
+      }
+
+      .input-card {
+        padding: 16px;
+      }
+
+      .filter-bar {
+        margin-top: 16px;
+        padding: 0 12px;
+        gap: 7px;
+      }
+
+      .search-input {
+        width: 100%;
+        margin-left: 0;
+        margin-top: 4px;
+      }
+
+      .stats {
+        padding: 0 12px;
+        margin-top: 12px;
+      }
+
+      .ideas-list {
+        padding: 0 12px;
+        margin-top: 16px;
+        gap: 12px;
+      }
+
+      .idea-card {
+        padding: 14px 16px;
+      }
+
+      /* always show card actions on mobile (no hover) */
+      .card-actions {
+        opacity: 1;
+      }
+
+      .icon-btn {
+        width: 34px;
+        height: 34px;
+        font-size: 16px;
+      }
+
+      textarea {
+        font-size: 16px; /* prevent iOS zoom on focus */
+      }
+    }
+
+    /* ── Loading overlay ── */
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(245, 240, 235, 0.75);
+      backdrop-filter: blur(4px);
+      z-index: 500;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .loading-overlay.show {
+      display: flex;
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid #e0d8cf;
+      border-top-color: #2c2c2c;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      font-size: 14px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>✦ 灵感记录</h1>
+  <div class="header-actions">
+    <!-- Export dropdown -->
+    <div class="export-dropdown" id="exportDropdown">
+      <button class="btn btn-outline" onclick="toggleDropdown()">导出 ▾</button>
+      <div class="dropdown-menu">
+        <button class="dropdown-item" onclick="exportTxt()">
+          <span class="item-icon">📄</span> 导出 .txt
+        </button>
+        <button class="dropdown-item" onclick="exportJson()">
+          <span class="item-icon">🗂</span> 导出 .json
+        </button>
+        <div class="dropdown-divider"></div>
+        <button class="dropdown-item" onclick="exportPdf()">
+          <span class="item-icon">📑</span> 导出 PDF
+        </button>
+        <button class="dropdown-item" onclick="exportImage()">
+          <span class="item-icon">🖼</span> 导出图片
+        </button>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="clearAll()">清空全部</button>
+  </div>
+</header>
+
+<!-- Loading overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loadingText">正在生成…</div>
+</div>
+
+<!-- Input -->
+<section class="input-section">
+  <div class="input-card">
+    <div class="tag-row" id="tagRow">
+      <span class="tag-chip active" data-tag="">全部</span>
+      <span class="tag-chip" data-tag="想法">💡 想法</span>
+      <span class="tag-chip" data-tag="问题">❓ 问题</span>
+      <span class="tag-chip" data-tag="灵感">✨ 灵感</span>
+      <span class="tag-chip" data-tag="待做">📌 待做</span>
+      <span class="tag-chip" data-tag="其他">📝 其他</span>
+    </div>
+    <textarea id="mainInput" placeholder="记录你的想法…按 Ctrl+Enter 快速保存" rows="3"
+      oninput="updateCharCount()" onkeydown="handleKey(event)"></textarea>
+    <div class="input-footer">
+      <span class="char-count" id="charCount">0 字</span>
+      <button class="submit-btn" id="submitBtn" onclick="addIdea()" disabled>记录</button>
+    </div>
+  </div>
+</section>
+
+<!-- Filter -->
+<div class="filter-bar">
+  <span class="filter-label">筛选：</span>
+  <button class="filter-chip active" data-filter="" onclick="setFilter(this, '')">全部</button>
+  <button class="filter-chip" data-filter="想法" onclick="setFilter(this, '想法')">💡 想法</button>
+  <button class="filter-chip" data-filter="问题" onclick="setFilter(this, '问题')">❓ 问题</button>
+  <button class="filter-chip" data-filter="灵感" onclick="setFilter(this, '灵感')">✨ 灵感</button>
+  <button class="filter-chip" data-filter="待做" onclick="setFilter(this, '待做')">📌 待做</button>
+  <button class="filter-chip" data-filter="其他" onclick="setFilter(this, '其他')">📝 其他</button>
+  <input class="search-input" id="searchInput" placeholder="搜索…" oninput="renderList()" />
+</div>
+
+<div class="stats" id="stats"></div>
+
+<!-- List -->
+<div class="ideas-list" id="ideasList"></div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  const STORAGE_KEY = 'myIdeas_v1';
+  let ideas = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  let currentTag = '';
+  let currentFilter = '';
+
+  // ── Tag selection in input ──
+  document.querySelectorAll('#tagRow .tag-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('#tagRow .tag-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      currentTag = chip.dataset.tag;
+    });
+  });
+
+  function updateCharCount() {
+    const val = document.getElementById('mainInput').value;
+    document.getElementById('charCount').textContent = val.length + ' 字';
+    document.getElementById('submitBtn').disabled = val.trim().length === 0;
+  }
+
+  function handleKey(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      addIdea();
+    }
+  }
+
+  function addIdea() {
+    const text = document.getElementById('mainInput').value.trim();
+    if (!text) return;
+
+    const idea = {
+      id: Date.now(),
+      content: text,
+      tag: currentTag,
+      createdAt: new Date().toISOString(),
+    };
+
+    ideas.unshift(idea);
+    save();
+    renderList();
+
+    document.getElementById('mainInput').value = '';
+    updateCharCount();
+    showToast('已记录 ✓');
+  }
+
+  // ── Filter ──
+  function setFilter(el, tag) {
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    currentFilter = tag;
+    renderList();
+  }
+
+  // ── Render ──
+  function renderList() {
+    const query = document.getElementById('searchInput').value.toLowerCase();
+    let list = ideas;
+
+    if (currentFilter) list = list.filter(i => i.tag === currentFilter);
+    if (query) list = list.filter(i => i.content.toLowerCase().includes(query));
+
+    document.getElementById('stats').textContent =
+      `共 ${ideas.length} 条记录${list.length !== ideas.length ? '，当前显示 ' + list.length + ' 条' : ''}`;
+
+    const container = document.getElementById('ideasList');
+
+    if (list.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">💭</div>
+          <p>还没有灵感，点击上方开始记录吧</p>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = list.map(idea => `
+      <div class="idea-card" id="card-${idea.id}">
+        <div class="card-top">
+          <div class="idea-content">${escHtml(idea.content)}</div>
+          <div class="card-actions">
+            <button class="icon-btn" onclick="startEdit(${idea.id})" title="编辑">✏️</button>
+            <button class="icon-btn delete" onclick="deleteIdea(${idea.id})" title="删除">🗑️</button>
+          </div>
+        </div>
+        <div class="card-bottom">
+          <div class="card-tags">
+            ${idea.tag ? `<span class="card-tag">${escHtml(idea.tag)}</span>` : ''}
+          </div>
+          <span class="card-time">${formatTime(idea.createdAt)}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ── Edit ──
+  function startEdit(id) {
+    const idea = ideas.find(i => i.id === id);
+    if (!idea) return;
+    const card = document.getElementById('card-' + id);
+    card.innerHTML = `
+      <textarea class="edit-textarea" id="edit-${id}" rows="4">${escHtml(idea.content)}</textarea>
+      <div class="edit-actions">
+        <button class="btn btn-outline" onclick="cancelEdit(${id})">取消</button>
+        <button class="btn btn-primary" onclick="saveEdit(${id})">保存</button>
+      </div>`;
+    document.getElementById('edit-' + id).focus();
+  }
+
+  function cancelEdit(id) { renderList(); }
+
+  function saveEdit(id) {
+    const val = document.getElementById('edit-' + id).value.trim();
+    if (!val) return;
+    const idea = ideas.find(i => i.id === id);
+    if (idea) { idea.content = val; save(); renderList(); showToast('已更新 ✓'); }
+  }
+
+  // ── Delete ──
+  function deleteIdea(id) {
+    if (!confirm('确认删除这条记录？')) return;
+    ideas = ideas.filter(i => i.id !== id);
+    save(); renderList(); showToast('已删除');
+  }
+
+  // ── Clear all ──
+  function clearAll() {
+    if (ideas.length === 0) { showToast('暂无记录'); return; }
+    if (!confirm(`确认清空全部 ${ideas.length} 条记录？此操作不可撤销。`)) return;
+    ideas = [];
+    save(); renderList(); showToast('已清空');
+  }
+
+  // ── Dropdown toggle ──
+  function toggleDropdown() {
+    document.getElementById('exportDropdown').classList.toggle('open');
+  }
+
+  document.addEventListener('click', e => {
+    const dd = document.getElementById('exportDropdown');
+    if (!dd.contains(e.target)) dd.classList.remove('open');
+  });
+
+  // ── Loading helpers ──
+  function showLoading(msg) {
+    document.getElementById('loadingText').textContent = msg;
+    document.getElementById('loadingOverlay').classList.add('show');
+  }
+
+  function hideLoading() {
+    document.getElementById('loadingOverlay').classList.remove('show');
+  }
+
+  // ── Build a clean DOM snapshot for export ──
+  function buildExportDom(list) {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = [
+      'position:fixed', 'top:-99999px', 'left:-99999px',
+      'width:700px', 'padding:48px 48px 60px',
+      'background:#f5f0eb',
+      'font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",sans-serif',
+    ].join(';');
+
+    const cards = list.map(idea => `
+      <div style="background:#fff;border-radius:14px;padding:18px 20px;
+                  margin-bottom:16px;box-shadow:0 1px 6px rgba(0,0,0,0.06);">
+        <div style="font-size:15px;line-height:1.75;color:#2c2c2c;
+                    white-space:pre-wrap;word-break:break-word;">${escHtml(idea.content)}</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;">
+          <div>${idea.tag
+            ? `<span style="padding:2px 10px;border-radius:10px;font-size:11px;
+                            background:#f0ebe4;color:#888;">${escHtml(idea.tag)}</span>`
+            : ''}</div>
+          <span style="font-size:11px;color:#c0b8b0;">${formatTime(idea.createdAt)}</span>
+        </div>
+      </div>`).join('');
+
+    wrap.innerHTML = `
+      <div style="margin-bottom:36px;padding-bottom:20px;border-bottom:1px solid #e0d8cf;">
+        <h1 style="font-size:22px;font-weight:600;letter-spacing:2px;color:#1a1a1a;margin:0 0 6px;">
+          ✦ 灵感记录
+        </h1>
+        <p style="font-size:12px;color:#aaa;margin:0;">
+          导出时间：${formatTime(new Date().toISOString())} &nbsp;·&nbsp; 共 ${list.length} 条记录
+        </p>
+      </div>
+      ${cards}`;
+
+    return wrap;
+  }
+
+  // ── Export PDF ──
+  async function exportPdf() {
+    const list = getExportList();
+    if (!list.length) { showToast('暂无内容可导出'); return; }
+    document.getElementById('exportDropdown').classList.remove('open');
+    showLoading('正在生成 PDF…');
+
+    const el = buildExportDom(list);
+    document.body.appendChild(el);
+
+    try {
+      const canvas = await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#f5f0eb', logging: false });
+      const imgData = canvas.toDataURL('image/png');
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const imgH = (canvas.height * pageW) / canvas.width;  // scaled height in mm
+
+      let yOffset = 0;
+      let remaining = imgH;
+
+      pdf.addImage(imgData, 'PNG', 0, yOffset, pageW, imgH);
+      remaining -= pageH;
+
+      while (remaining > 0) {
+        yOffset -= pageH;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, yOffset, pageW, imgH);
+        remaining -= pageH;
+      }
+
+      pdf.save('灵感记录.pdf');
+      showToast('已导出 PDF ✓');
+    } catch (err) {
+      console.error(err);
+      showToast('导出失败，请重试');
+    } finally {
+      document.body.removeChild(el);
+      hideLoading();
+    }
+  }
+
+  // ── Export Image (PNG) ──
+  async function exportImage() {
+    const list = getExportList();
+    if (!list.length) { showToast('暂无内容可导出'); return; }
+    document.getElementById('exportDropdown').classList.remove('open');
+    showLoading('正在生成图片…');
+
+    const el = buildExportDom(list);
+    document.body.appendChild(el);
+
+    try {
+      const canvas = await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#f5f0eb', logging: false });
+      canvas.toBlob(blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '灵感记录.png';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('已导出图片 ✓');
+      }, 'image/png');
+    } catch (err) {
+      console.error(err);
+      showToast('导出失败，请重试');
+    } finally {
+      document.body.removeChild(el);
+      hideLoading();
+    }
+  }
+
+  // returns currently filtered list, or all if no filter
+  function getExportList() {
+    let list = ideas;
+    if (currentFilter) list = list.filter(i => i.tag === currentFilter);
+    const query = document.getElementById('searchInput').value.toLowerCase();
+    if (query) list = list.filter(i => i.content.toLowerCase().includes(query));
+    return list;
+  }
+
+  // ── Export ──
+  function exportTxt() {
+    document.getElementById('exportDropdown').classList.remove('open');
+    if (ideas.length === 0) { showToast('暂无内容可导出'); return; }
+    const lines = ideas.map(idea => {
+      const tag = idea.tag ? `[${idea.tag}] ` : '';
+      const time = formatTime(idea.createdAt);
+      return `${tag}${time}\n${idea.content}\n${'─'.repeat(40)}`;
+    });
+    const text = `灵感记录\n导出时间：${formatTime(new Date().toISOString())}\n共 ${ideas.length} 条\n${'═'.repeat(40)}\n\n` + lines.join('\n\n');
+    downloadFile('灵感记录.txt', text, 'text/plain;charset=utf-8');
+    showToast('已导出 .txt');
+  }
+
+  function exportJson() {
+    document.getElementById('exportDropdown').classList.remove('open');
+    if (ideas.length === 0) { showToast('暂无内容可导出'); return; }
+    downloadFile('灵感记录.json', JSON.stringify(ideas, null, 2), 'application/json');
+    showToast('已导出 .json');
+  }
+
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // ── Helpers ──
+  function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(ideas)); }
+
+  function formatTime(iso) {
+    const d = new Date(iso);
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  // ── Init ──
+  renderList();
+</script>
+</body>
+</html>
